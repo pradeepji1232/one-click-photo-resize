@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>Sarkari Master - Pro File Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --n: #00d2ff; --bg: #050505; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; text-align: center; padding: 10px; }
+        .box { max-width: 700px; margin: auto; background: #111; padding: 25px; border-radius: 20px; border: 2px solid #333; box-shadow: 0 0 30px rgba(0,210,255,0.2); }
+        
+        .search-box, .name-box { width: 100%; padding: 15px; background: #000; border: 2px solid var(--n); color: white; border-radius: 12px; font-size: 16px; outline: none; box-sizing: border-box; margin-bottom: 15px; }
+        .name-box { border-color: #f1c40f; color: #f1c40f; } /* Yellow color for Name Box */
+
+        .inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; background: #1a1a1a; padding: 15px; border-radius: 10px; }
+        input[type="number"] { width: 100%; padding: 10px; background: #000; border: 1px solid #444; color: var(--n); border-radius: 8px; text-align: center; font-weight: bold; }
+        
+        .upload { border: 2px dashed #444; padding: 30px; border-radius: 15px; cursor: pointer; background: #080808; margin-bottom: 20px; }
+        #preview { width: 100%; max-width: 250px; display: none; margin: 20px auto; border: 3px solid var(--n); border-radius: 10px; }
+        
+        .btn-row { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 18px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; color: white; transition: 0.3s; }
+        .btn-jpg { background: #0066ff; }
+        .btn-pdf { background: #e74c3c; }
+        #sz { font-size: 18px; color: #0f8; margin: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h2 style="color:var(--n)">MASTER TOOL - PRO EDITION</h2>
+    
+    <p style="text-align: left; font-size: 13px; color: #888;">1. Form Ka Naam (JEE, Udyam, Labour...):</p>
+    <input type="text" id="smartInput" class="search-box" placeholder="E.g. JEE Form, Labour, PAN..." oninput="smartAI()">
+
+    <p style="text-align: left; font-size: 13px; color: #888;">2. File Ka Naam Kya Rakhna Hai?:</p>
+    <input type="text" id="fileName" class="name-box" placeholder="Apna Naam Likhein (Jaise: Rahul_JEE)">
+
+    <div class="inputs">
+        <div><small>Width</small><input type="number" id="w" value="350"></div>
+        <div><small>Height</small><input type="number" id="h" value="450"></div>
+        <div><small>KB Limit</small><input type="number" id="kb" value="50"></div>
+    </div>
+
+    <div class="upload" onclick="document.getElementById('f').click()">
+        <b>PHOTO UPLOAD KAREIN</b>
+        <input type="file" id="f" style="display:none" onchange="processImage()">
+    </div>
+
+    <img id="preview">
+    <div id="sz"></div>
+
+    <div class="btn-row">
+        <button class="btn btn-jpg" onclick="download('jpg')">SAVE AS JPG</button>
+        <button class="btn btn-pdf" onclick="download('pdf')">SAVE AS PDF</button>
+    </div>
+</div>
+
+<canvas id="c" style="display:none;"></canvas>
+
+<script>
+    function smartAI() {
+        let text = document.getElementById('smartInput').value.toLowerCase();
+        let w = document.getElementById('w'), h = document.getElementById('h'), kb = document.getElementById('kb');
+
+        if (text.includes("jee") || text.includes("nta") || text.includes("neet")) {
+            w.value = 350; h.value = 450; kb.value = 200;
+        } 
+        else if (text.includes("udyam") || text.includes("msme")) {
+            w.value = 350; h.value = 450; kb.value = 100;
+        }
+        else if (text.includes("labour") || text.includes("shramik") || text.includes("majdur")) {
+            w.value = 250; h.value = 320; kb.value = 20;
+        }
+        else if (text.includes("police")) {
+            w.value = 413; h.value = 531; kb.value = 50;
+        }
+        else if (text.includes("pan")) {
+            w.value = 213; h.value = 213; kb.value = 30;
+        }
+        
+        if(document.getElementById('f').files[0]) processImage();
+    }
+
+    function processImage() {
+        let file = document.getElementById('f').files[0];
+        if(!file) return;
+        let reader = new FileReader();
+        reader.onload = (e) => {
+            let img = new Image();
+            img.onload = () => {
+                let cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+                cvs.width = document.getElementById('w').value;
+                cvs.height = document.getElementById('h').value;
+                ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+                let url = cvs.toDataURL('image/jpeg', 0.85);
+                document.getElementById('preview').src = url;
+                document.getElementById('preview').style.display = 'block';
+                document.getElementById('sz').innerText = "Final Size: " + Math.round((url.length * 3)/4/1024) + " KB";
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function download(type) {
+        let url = document.getElementById('preview').src;
+        let name = document.getElementById('fileName').value || "Sarkari_Master"; // Default name if empty
+        if(!url) return alert("Pehle photo upload karein!");
+        
+        if(type === 'jpg') {
+            let a = document.createElement('a'); a.href = url; a.download = name + ".jpg"; a.click();
+        } else {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            pdf.addImage(url, 'JPEG', 15, 15, 90, 110);
+            pdf.save(name + ".pdf");
+        }
+    }
+</script>
+</body>
+</html>
